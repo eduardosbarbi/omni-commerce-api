@@ -1,19 +1,24 @@
 package com.eduardoScremimexample.omni_commerce_api.service;
 
 import com.eduardoScremimexample.omni_commerce_api.dto.CreateAppointmentRequest;
+import com.eduardoScremimexample.omni_commerce_api.document.AuditLog;
 import com.eduardoScremimexample.omni_commerce_api.entity.Appointment;
 import com.eduardoScremimexample.omni_commerce_api.entity.AppointmentStatus;
 import com.eduardoScremimexample.omni_commerce_api.entity.ServiceItem;
 import com.eduardoScremimexample.omni_commerce_api.exception.BusinessRuleException;
 import com.eduardoScremimexample.omni_commerce_api.exception.ResourceNotFoundException;
+import com.eduardoScremimexample.omni_commerce_api.repository.AuditLogRepository;
 import com.eduardoScremimexample.omni_commerce_api.repository.AppointmentRepository;
 import com.eduardoScremimexample.omni_commerce_api.repository.ServiceItemRepository;
+import com.eduardoScremimexample.omni_commerce_api.security.AuthenticatedPrincipal;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -22,13 +27,16 @@ public class AppointmentService {
 
     private final AppointmentRepository appointmentRepository;
     private final ServiceItemRepository serviceItemRepository;
+    private final AuditLogRepository auditLogRepository;
 
     public AppointmentService(
             AppointmentRepository appointmentRepository,
-            ServiceItemRepository serviceItemRepository
+            ServiceItemRepository serviceItemRepository,
+            AuditLogRepository auditLogRepository
     ) {
         this.appointmentRepository = appointmentRepository;
         this.serviceItemRepository = serviceItemRepository;
+        this.auditLogRepository = auditLogRepository;
     }
 
     public Appointment create(CreateAppointmentRequest request) {
@@ -61,7 +69,9 @@ public class AppointmentService {
                 request.scheduledAt(),
                 serviceItem.getPrice()
         );
-        return appointmentRepository.save(appointment);
+        Appointment savedAppointment = appointmentRepository.save(appointment);
+        recordAuditEvent(savedAppointment, "APPOINTMENT_CREATED");
+        return savedAppointment;
     }
 
     @Transactional
@@ -95,6 +105,25 @@ public class AppointmentService {
         } catch (IllegalStateException exception) {
             throw new BusinessRuleException(exception.getMessage(), HttpStatus.CONFLICT);
         }
-        return appointmentRepository.save(appointment);
+        Appointment savedAppointment = appointmentRepository.save(appointment);
+        recordAuditEvent(savedAppointment, "APPOINTMENT_" + savedAppointment.getStatus().name());
+        return savedAppointment;
+    }
+
+    private void recordAuditEvent(Appointment appointment, String eventType) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        String actorId = authentication != null
+                && authentication.getPrincipal() instanceof AuthenticatedPrincipal principal
+                ? principal.userId().toString()
+                : "system";
+        auditLogRepository.save(new AuditLog(
+                eventType,
+                appointment.getId().toString(),
+                actorId,
+                Map.of(
+                        "status", appointment.getStatus().name(),
+                        "scheduledAt", appointment.getScheduledAt().toString()
+                )
+        ));
     }
 }

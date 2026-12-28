@@ -37,9 +37,7 @@ public class ServiceItemController {
     public ResponseEntity<List<ServiceItemResponse>> findActiveByProfessional(
             @RequestParam UUID professionalId
     ) {
-        List<ServiceItemResponse> services = serviceItemService.findActiveByProfessional(professionalId).stream()
-                .map(ServiceItemResponse::from)
-                .toList();
+        List<ServiceItemResponse> services = serviceItemService.findActiveByProfessional(professionalId);
         return ResponseEntity.ok(services);
     }
 
