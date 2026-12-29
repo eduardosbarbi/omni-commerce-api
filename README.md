@@ -58,6 +58,9 @@ Copy `.env.example` to `.env` for local development. The sample values are place
 | --- | --- | --- |
 | `POSTGRES_USER` | Yes | PostgreSQL application username |
 | `POSTGRES_PASSWORD` | Yes | PostgreSQL application password |
+| `POSTGRES_HOST` | No | PostgreSQL hostname; defaults to `localhost` |
+| `POSTGRES_PORT` | No | PostgreSQL port; defaults to `5433` |
+| `POSTGRES_DB` | No | PostgreSQL database; defaults to `ecommerce_booking_db` |
 | `MONGO_USER` | Yes | MongoDB root username used by Docker Compose |
 | `MONGO_PASSWORD` | Yes | MongoDB root password used by Docker Compose |
 | `MONGO_URI` | No | Full MongoDB connection URI; overrides the individual MongoDB settings |
@@ -69,6 +72,7 @@ Copy `.env.example` to `.env` for local development. The sample values are place
 | `REDIS_PORT` | No | Redis port; defaults to `6379` |
 | `JWT_SECRET` | Yes | JWT signing key; use a private random value of at least 32 bytes |
 | `JWT_EXPIRATION_MS` | No | JWT lifetime in milliseconds; defaults to `3600000` |
+| `SERVER_PORT` | No | HTTP port; defaults to `8080` |
 
 The PostgreSQL database name is `ecommerce_booking_db`. MongoDB's root user is initialized when its data volume is first created; for an existing volume, the configured credentials must match the credentials already stored in that database.
 
@@ -101,6 +105,19 @@ Prerequisites: Java 21, Docker Desktop with Docker Compose, and PowerShell on Wi
    ```powershell
    .\mvnw test
    ```
+
+## Docker and CI
+
+Build and run the API image alongside the local services from Docker Compose:
+
+```powershell
+docker build -t omni-commerce-api .
+docker run --rm --name omni-commerce-api -p 8080:8080 --env-file .env `
+  -e POSTGRES_HOST=host.docker.internal -e MONGO_HOST=host.docker.internal `
+  -e REDIS_HOST=host.docker.internal -e SERVER_PORT=8080 omni-commerce-api
+```
+
+Set `SERVER_PORT` to change the API's listening port and publish the matching host/container port. GitHub Actions runs `./mvnw test` on pushes and pull requests targeting `main`, with PostgreSQL, Redis, and MongoDB service containers.
 
 ## API Documentation
 
