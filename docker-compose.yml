@@ -113,5 +113,8 @@ networks:
 
 volumes:
   postgres-data:
+    name: omni-commerce-api-postgres-fresh
   mongodb-data:
+    name: omni-commerce-api-mongodb-fresh
   redis-data:
+    name: omni-commerce-api-redis-fresh
