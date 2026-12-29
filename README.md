@@ -73,6 +73,7 @@ Copy `.env.example` to `.env` for local development. The sample values are place
 | `JWT_SECRET` | Yes | JWT signing key; use a private random value of at least 32 bytes |
 | `JWT_EXPIRATION_MS` | No | JWT lifetime in milliseconds; defaults to `3600000` |
 | `SERVER_PORT` | No | HTTP port; defaults to `8080` |
+| `CORS_ALLOWED_ORIGINS` | No | Comma-separated browser origins; defaults to the Vite localhost origins |
 
 The PostgreSQL database name is `ecommerce_booking_db`. MongoDB's root user is initialized when its data volume is first created; for an existing volume, the configured credentials must match the credentials already stored in that database.
 
@@ -124,3 +125,7 @@ Set `SERVER_PORT` to change the API's listening port and publish the matching ho
 Swagger UI is available at [http://localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html). The OpenAPI JSON document is available at `/v3/api-docs`.
 
 Use **Authorize** in Swagger UI to supply a JWT. Obtain a token from `/api/auth/register` or `/api/auth/login`, then paste the token into the bearer authentication dialog.
+
+## Frontend
+
+The React + TypeScript client lives in `frontend/`. Copy `frontend/.env.example` to `frontend/.env`, then run `npm ci` and `npm run dev` from that directory. `VITE_API_URL` defaults to `http://localhost:8080`; the API allows the default Vite origins through `CORS_ALLOWED_ORIGINS`.
