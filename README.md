@@ -5,22 +5,22 @@ Omni Commerce API is a REST backend for a service-booking marketplace. It lets c
 ## Technology Stack
 
 - Java 21 and Spring Boot 4
+- React, TypeScript, Vite, and Nginx for the browser client
 - PostgreSQL with Spring Data JPA for users, services, and appointments
 - Redis for caching active services
 - MongoDB for appointment audit logs
 - Spring Security with stateless JWT authentication and BCrypt password hashing
-- Docker Compose for local PostgreSQL, Redis, and MongoDB services
+- Docker Compose for the API, SPA, PostgreSQL, Redis, and MongoDB
 - OpenAPI 3 and Swagger UI for interactive API documentation
 
-## Architecture
+## Monorepo Architecture
 
-The application uses a layered structure:
+The repository contains two applications:
 
-- **Controllers** expose REST endpoints and validate request DTOs.
-- **Services** implement booking, authentication, lifecycle, and audit rules.
-- **Repositories** persist relational data in PostgreSQL and audit documents in MongoDB.
-- **Entities and DTOs** separate persistence models from API request and response contracts.
-- **Security and infrastructure configuration** handle JWT authentication, Redis caching, and OpenAPI.
+- `src/` is the Spring Boot REST API. Controllers expose endpoints, services enforce business rules, repositories persist data, and Spring Security protects the API with JWT.
+- `frontend/` is the React + TypeScript SPA. React Router handles navigation and protected views; Axios sends API requests with the persisted bearer token.
+- PostgreSQL stores application data, Redis caches active services, and MongoDB stores audit events.
+- Docker Compose builds and runs both applications with their required data services.
 
 ## Business Rules and Features
 
@@ -77,48 +77,29 @@ Copy `.env.example` to `.env` for local development. The sample values are place
 
 The PostgreSQL database name is `ecommerce_booking_db`. MongoDB's root user is initialized when its data volume is first created; for an existing volume, the configured credentials must match the credentials already stored in that database.
 
-## Run Locally
+## Run the Full Stack
 
-Prerequisites: Java 21, Docker Desktop with Docker Compose, and PowerShell on Windows.
+Prerequisites: Docker Desktop with Docker Compose.
 
-1. Create the local environment file:
+Create the root environment file and start the complete stack:
 
-   ```powershell
-   Copy-Item .env.example .env
-   ```
+```powershell
+Copy-Item .env.example .env
+docker compose up --build -d
+```
 
-   Replace the sample passwords and JWT signing key with local values if desired.
-
-2. Start PostgreSQL, MongoDB, and Redis:
-
-   ```powershell
-   docker compose up -d
-   ```
-
-3. Start the API:
-
-   ```powershell
-   .\mvnw spring-boot:run
-   ```
-
-4. Run the test suite:
-
-   ```powershell
-   .\mvnw test
-   ```
+The SPA is available at [http://localhost:5173](http://localhost:5173), the API at [http://localhost:8080](http://localhost:8080), and Swagger UI at [http://localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html). Compose also exposes PostgreSQL on `5433`, MongoDB on `27017`, and Redis on `6379`.
 
 ## Docker and CI
 
-Build and run the API image alongside the local services from Docker Compose:
+The API and SPA use separate multi-stage Dockerfiles. The frontend build accepts `VITE_API_URL` as a Docker build argument; Nginx serves the SPA and falls back to `index.html` for client-side routes. To inspect or stop the stack:
 
 ```powershell
-docker build -t omni-commerce-api .
-docker run --rm --name omni-commerce-api -p 8080:8080 --env-file .env `
-  -e POSTGRES_HOST=host.docker.internal -e MONGO_HOST=host.docker.internal `
-  -e REDIS_HOST=host.docker.internal -e SERVER_PORT=8080 omni-commerce-api
+docker compose logs -f backend frontend
+docker compose down
 ```
 
-Set `SERVER_PORT` to change the API's listening port and publish the matching host/container port. GitHub Actions runs `./mvnw test` on pushes and pull requests targeting `main`, with PostgreSQL, Redis, and MongoDB service containers.
+GitHub Actions runs backend tests and a separate frontend job (lint, Vitest, production build, and Cypress) on pushes and pull requests targeting `main`.
 
 ## API Documentation
 
