@@ -128,4 +128,4 @@ Use **Authorize** in Swagger UI to supply a JWT. Obtain a token from `/api/auth/
 
 ## Frontend
 
-The React + TypeScript client lives in `frontend/`. Copy `frontend/.env.example` to `frontend/.env`, then run `npm ci` and `npm run dev` from that directory. `VITE_API_URL` defaults to `http://localhost:8080`; the API allows the default Vite origins through `CORS_ALLOWED_ORIGINS`.
+The React + TypeScript client lives in `frontend/`. Copy `frontend/.env.example` to `frontend/.env`, then run `npm ci` and `npm run dev` from that directory. `VITE_API_URL` defaults to `http://localhost:8080`; the API allows the default Vite origins through `CORS_ALLOWED_ORIGINS`. Run isolated component tests with `npm test`, create a production bundle with `npm run build`, or run the intercepted Cypress booking flow with `npm run cy:run`.
